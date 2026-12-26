@@ -30,6 +30,7 @@
     container-type: inline-size;
     position: relative;
     isolation: isolate;
+    overflow: clip;
     width: 100%;
     height: var(--screen-height);
     display: grid;
@@ -84,7 +85,25 @@
     box-shadow: 0 2px #deb981;
   }
   #sound { background: #b8deed; transform: rotate(3deg); }
-  #vibrate { transform: rotate(-3deg); }
+  #vibrate { position: relative; transform: rotate(-3deg); }
+  .tools { position: relative; }
+  #switchControl {
+    position: absolute; top: 0; left: 0; width: 100%; height: 44px; margin: 0;
+    appearance: none; background: transparent; cursor: pointer;
+  }
+  #switchControl:focus-visible { outline: 3px solid #976126; border-radius: 14px; }
+  #vibrate[aria-pressed="true"] { background: #ffe29a; }
+  #touchSurface {
+    position: absolute; inset: 0; height: 100%; width: 100%; margin: 0;
+    appearance: none; background: transparent;
+    clip-path: ellipse(32% 32% at 50% 57%);
+    touch-action: none; user-select: none; -webkit-touch-callout: none;
+    -webkit-tap-highlight-color: transparent;
+  }
+  #touchSurface:active { background: radial-gradient(ellipse at center,#fff8cf26,transparent 65%); }
+  @media (max-height: 760px) { #switchControl { width: 40px; height: 40px; } }
+  @container (max-width: 345px) { #switchControl { width: 38px; height: 38px; } }
+  @container (max-width: 305px) { #switchControl { width: 32px; height: 32px; } }
   .tools button[aria-pressed="false"] { color: #856d57; background: #f6ebd9; box-shadow: none; }
   .tools button[aria-pressed="true"] .off,.tools button[aria-pressed="false"] .on,[hidden] { display: none; }
   .doodle {
@@ -113,12 +132,17 @@
   }
   #hint { margin: 0; max-width: 8.4em; text-wrap: balance; }
   #stage {
-    width: min(100%, max(185px, var(--screen-height) - var(--tray-height) - var(--header-height) - var(--button-height) - 48px - var(--safe-inset)));
-    aspect-ratio: 1; align-self: center; justify-self: center;
+    width: min(118%, max(185px, (var(--screen-height) - var(--tray-height) - var(--header-height) - var(--button-height) - 40px - var(--safe-inset)) / .88));
+    aspect-ratio: 1 / .88;
+    align-self: center; justify-self: center;
     position: relative;
+    --stage-margin: max(2%, calc((100% - 100cqw) / 2));
+  }
+  #stage > canvas, #touchSurface {
+    position: absolute; inset: -6.82% 0 auto; height: auto; aspect-ratio: 1;
   }
   canvas {
-    display: block; width: 100%; height: 100%; touch-action: none; user-select: none;
+    display: block; width: 100%; touch-action: none; user-select: none;
     -webkit-user-select: none; -webkit-touch-callout: none; cursor: grab;
     -webkit-tap-highlight-color: transparent;
     mask-image: linear-gradient(to right,transparent,#000 11%,#000 89%,transparent),
@@ -127,11 +151,11 @@
   }
   canvas:active { cursor: grabbing; }
   .lemon {
-    position: absolute; bottom: -2%; left: 3%;
-    width: 15%; background-position: right top; transform: rotate(-13deg);
+    position: absolute; bottom: 0; left: calc(var(--stage-margin) + 1%);
+    width: 12%; background-position: right top; transform: rotate(-13deg);
   }
   .star {
-    position: absolute; top: 7%; right: 6%; width: 6.3%; aspect-ratio: 1;
+    position: absolute; top: 6%; right: calc(var(--stage-margin) + 3%); width: 5%; aspect-ratio: 1;
     transform: rotate(14deg);
     pointer-events: none;
   }
@@ -141,7 +165,7 @@
     background: #714a28;
   }
   .star::after { inset: 19%; background: #ffcb59; }
-  .star.tiny { width: 3.7%; right: 12.5%; top: 14%; transform: rotate(-9deg); }
+  .star.tiny { width: 3.2%; right: calc(var(--stage-margin) + 8%); top: 12%; transform: rotate(-9deg); }
   .star.tiny::after { background: #fffaf1; }
   .actions { margin: 0 var(--edge); padding-block: 8px 13px; }
   .controls { gap: 3.5cqw; }
@@ -215,7 +239,7 @@
   .pages button[aria-current="true"]::before { background: #f2a047; width: 19px; border-color: #8b5931; }
   @media (max-height: 760px) {
     main { --header-height: 88px; --tray-height: 125px; --button-height: 51px; }
-    .actions { padding-block: 6px 11px; }
+    .actions { padding-block: 4px 9px; }
     .tools { gap: 3px; }
     .tools button { width: 40px; min-height: 40px; }
     .shelf { padding-top: 9px; }
@@ -259,7 +283,7 @@
       <p id="hint" aria-live="polite">轻点破壳，按住拖动</p>
     </div>
     <div class="tools">
-      <button id="vibrate" type="button" aria-label="振动" aria-pressed="true" hidden>
+      <button id="vibrate" type="button" aria-label="振动" aria-pressed="false">
         <svg viewBox="0 0 24 24"><rect x="7" y="3" width="10" height="18" rx="2"/><path d="M11 18h2"/><path class="on" d="M4 7Q1 12 4 17M20 7Q23 12 20 17"/><path class="off" d="M3 3L21 21"/></svg>
       </button>
       <button id="sound" type="button" aria-label="音效" aria-pressed="true">
@@ -269,6 +293,7 @@
   </header>
   <div id="stage">
     <canvas id="play" width="680" height="680" tabindex="0" aria-label="捏点心。按住拖动或双指捏拉，键盘可按空格捏一下"></canvas>
+    <input id="touchSurface" type="checkbox" switch tabindex="-1" aria-label="点按捏捏" hidden>
     <span class="lemon doodle" aria-hidden="true"></span>
     <span class="star" aria-hidden="true"></span>
     <span class="star tiny" aria-hidden="true"></span>
@@ -385,6 +410,8 @@ const tray = byId('tray');
 const pages = document.querySelector('.pages');
 const sound = byId('sound');
 const vibrate = byId('vibrate');
+const touchSurface = byId('touchSurface');
+const stage = byId('stage');
 const clamp = (v,lo,hi) => Math.max(lo,Math.min(hi,v));
 const dist = (a,b) => Math.hypot(a.x-b.x,a.y-b.y);
 const surface = () => {
@@ -414,8 +441,57 @@ function toggle(button) {
   button.setAttribute('aria-pressed',button.getAttribute('aria-pressed') !== 'true');
 }
 sound.onclick = () => toggle(sound);
-vibrate.hidden = typeof navigator.vibrate !== 'function';
-vibrate.onclick = () => toggle(vibrate);
+const canPulse=typeof navigator.vibrate==='function';
+const canSwitch=!canPulse && navigator.maxTouchPoints>0 && 'switch' in touchSurface;
+let lastPulse=-Infinity;
+let hintTimer;
+function flashHint(message) {
+  clearTimeout(hintTimer);
+  hint.textContent=message;
+  hintTimer=setTimeout(showHint,2200);
+}
+function pulse(pattern) {
+  if (!canPulse || vibrate.getAttribute('aria-pressed')!=='true') return false;
+  try {
+    if (!navigator.vibrate(pattern)) return false;
+    lastPulse=performance.now();
+    return true;
+  } catch {
+    return false;
+  }
+}
+function setVibration(on) {
+  vibrate.setAttribute('aria-pressed',String(on));
+  touchSurface.hidden=!canSwitch || !on;
+  if (!on && canPulse) navigator.vibrate(0);
+}
+setVibration(canPulse || canSwitch);
+if (canSwitch) {
+  // WebKit 通过用户直接操作的原生开关提供触感。
+  const switchControl=document.createElement('input');
+  switchControl.id='switchControl';
+  switchControl.type='checkbox';
+  switchControl.setAttribute('switch','');
+  switchControl.setAttribute('aria-label','振动');
+  switchControl.checked=true;
+  vibrate.tabIndex=-1;
+  vibrate.setAttribute('aria-hidden','true');
+  vibrate.after(switchControl);
+  switchControl.onchange=()=>{
+    setVibration(switchControl.checked);
+    flashHint(switchControl.checked?'轻点点心试触感':'触感已关闭');
+  };
+}
+if (!canSwitch) vibrate.onclick=()=>{
+  if (!canPulse) {
+    flashHint('当前浏览器不支持振动');
+    return;
+  }
+  const on=vibrate.getAttribute('aria-pressed')!=='true';
+  setVibration(on);
+  if (on) flashHint(pulse([45,45,35])?'振动已开启':'浏览器未允许振动');
+  else flashHint('振动已关闭');
+};
 function enableAudio() {
   if (sound.getAttribute('aria-pressed') !== 'true') return;
   const Context = window.AudioContext || window.webkitAudioContext;
@@ -432,8 +508,11 @@ function feedback(cracks, travel=0) {
   lastSquish = now;
   const strength=current.crunch;
   const impact=clamp(.4+cracks*.11,.4,1);
-  if (broken && !vibrate.hidden && vibrate.getAttribute('aria-pressed')==='true') {
-    navigator.vibrate(Math.round(8+impact*strength*12));
+  if (broken && now-lastPulse>=105) {
+    const duration=Math.round(22+impact*strength*18);
+    pulse(cracks>=4 ? [duration,24,16] : duration);
+  } else if (!broken && travel>1 && now-lastPulse>175) {
+    pulse(14);
   }
   if (!audio || sound.getAttribute('aria-pressed')!=='true') return;
   const time=audio.currentTime;
@@ -616,6 +695,7 @@ function select(n,reset=false) {
   stretch=stretchVelocity=0;
   index=n;
   current=desserts[n];
+  touchSurface.checked=false;
   if (reset || !current.pieces) newSurface(current);
   freshPresses();
   prepareFood();
@@ -627,6 +707,7 @@ function select(n,reset=false) {
   requestDraw();
 }
 function showHint() {
+  clearTimeout(hintTimer);
   const message=contacts.size>1?'双指拉开，松手回弹'
     : contacts.size ? (current.cheese?'拖动手指，拉开芝士':'拖动手指，揉开流心')
     : current.broken?'继续揉捏，或双指拉伸'
@@ -1412,6 +1493,7 @@ function start(id,p) {
   }
   if (contacts.size===2) pinchStart=dist(...contacts.values());
   squeeze(contact,0,0);
+  if (performance.now()-lastPulse>95) pulse(25);
   showHint();
   requestDraw();
   return true;
@@ -1424,14 +1506,14 @@ function release(id) {
   showHint();
   requestDraw();
 }
-play.addEventListener('pointerdown',e=>{
+stage.addEventListener('pointerdown',e=>{
   if (e.button!==0) return;
   if (start(e.pointerId,point(e))) {
-    play.setPointerCapture(e.pointerId);
-    e.preventDefault();
+    e.target.setPointerCapture(e.pointerId);
+    if (e.target===play) e.preventDefault();
   }
 });
-play.addEventListener('pointermove',e=>{
+stage.addEventListener('pointermove',e=>{
   const p=contacts.get(e.pointerId);
   if (!p) return;
   const next=point(e);
@@ -1447,10 +1529,10 @@ play.addEventListener('pointermove',e=>{
   p.spring.y=p.y;
   p.spring.dragX=clamp(p.spring.dragX*.65+dx,-55,55);
   p.spring.dragY=clamp(p.spring.dragY*.65+dy,-55,55);
-  e.preventDefault();
+  if (e.target===play) e.preventDefault();
 });
-for (const type of ['pointerup','pointercancel','lostpointercapture']) play.addEventListener(type,e=>release(e.pointerId));
-play.addEventListener('contextmenu',e=>e.preventDefault());
+for (const type of ['pointerup','pointercancel','lostpointercapture']) stage.addEventListener(type,e=>release(e.pointerId));
+stage.addEventListener('contextmenu',e=>e.preventDefault());
 play.addEventListener('keydown',e=>{
   if (e.code!=='Space' && e.code!=='Enter') return;
   e.preventDefault();
