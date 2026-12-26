@@ -427,6 +427,7 @@ const contacts = new Map();
 let index = 0;
 let current;
 let audio;
+let crunchOutput;
 let lastCrunch = -Infinity;
 let lastSquish = -Infinity;
 let frame = 0;
@@ -496,7 +497,13 @@ function enableAudio() {
   if (sound.getAttribute('aria-pressed') !== 'true') return;
   const Context = window.AudioContext || window.webkitAudioContext;
   if (!Context) return;
-  if (!audio) audio = new Context();
+  if (!audio) {
+    audio = new Context();
+    // 仅对脆响的尖峰做软限幅，避免连续破壳时出现削波。
+    crunchOutput=audio.createWaveShaper();
+    crunchOutput.curve=Float32Array.from({length:1025},(_,i)=>.87*Math.tanh((i/512-1)/.87));
+    crunchOutput.connect(audio.destination);
+  }
   if (audio.state === 'suspended') audio.resume().catch(()=>{});
 }
 function feedback(cracks, travel=0) {
@@ -550,8 +557,8 @@ function feedback(cracks, travel=0) {
   tone.frequency.value=(1400+strength*4100)*swing;
   tone.Q.value=.68;
   const gain=audio.createGain();
-  gain.gain.value=.24+strength*.32;
-  noise.connect(tone).connect(gain).connect(audio.destination);
+  gain.gain.value=.54+strength*.72;
+  noise.connect(tone).connect(gain).connect(crunchOutput);
   noise.start(time);
 }
 // 每块脆壳保存自己的轮廓、位置、旋转和速度。
